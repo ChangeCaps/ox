@@ -1,0 +1,5 @@
+/out/
+/.cache/
+/.direnv/
+/.gdb_history
+/compile_commands.json
