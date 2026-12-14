@@ -28,7 +28,7 @@ class Instance {
     }
 
     PhysicalDevice *findPreferredPhysicalDevice(
-        std::int32_t *computeQueue, std::int32_t *presentQueue
+        std::uint32_t *computeQueue, std::uint32_t *presentQueue
     );
 
   private:

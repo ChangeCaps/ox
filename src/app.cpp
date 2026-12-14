@@ -12,6 +12,7 @@ void App::run() {
 
     while (_isRunning) {
         Window::pollEvents();
+        update();
     }
 }
 

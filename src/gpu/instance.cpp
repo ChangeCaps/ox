@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <iostream>
 #include <stdexcept>
 #include <vector>
 
@@ -44,7 +45,7 @@ std::vector<const char *> missingExtensions(
     const std::vector<VkExtensionProperties> &availableExtensions,
     const std::vector<const char *>          &requiredExtensions
 ) {
-    std::vector<const char *> unavailableExtensions{};
+    std::vector<const char *> missingExtensions{};
 
     for (auto required : requiredExtensions) {
         bool found = false;
@@ -54,11 +55,11 @@ std::vector<const char *> missingExtensions(
         }
 
         if (!found) {
-            unavailableExtensions.emplace_back(required);
+            missingExtensions.emplace_back(required);
         }
     }
 
-    return unavailableExtensions;
+    return missingExtensions;
 }
 
 std::vector<VkLayerProperties> availableLayers() {
@@ -96,8 +97,8 @@ std::uint32_t physicalDeviceScore(
     ox::gpu::PhysicalDevice &device,
     ::VkPhysicalDevice       physicalDevice,
     ::VkSurfaceKHR           surface,
-    std::int32_t            *computeQueue,
-    std::int32_t            *presentQueue
+    std::uint32_t           *computeQueue,
+    std::uint32_t           *presentQueue
 ) {
     std::uint32_t score = 1;
 
@@ -167,6 +168,13 @@ Instance::Instance(const char *appName) {
         isGlfwInitialized = true;
     }
 
+    std::uint32_t apiVersion;
+    ::vkEnumerateInstanceVersion(&apiVersion);
+
+    if (apiVersion < VK_API_VERSION_1_3) {
+        throw std::runtime_error{"no suitable version of Vulkan available"};
+    }
+
     auto availableExtensions = ::availableInstanceExtensions();
     auto requiredExtensions  = ::requiredExtensions();
     auto missingExtensions   = ::missingExtensions(
@@ -223,12 +231,13 @@ Instance::Instance(const char *appName) {
 Instance::~Instance() { vkDestroyInstance(_instance, nullptr); }
 
 PhysicalDevice *Instance::findPreferredPhysicalDevice(
-    std::int32_t *computeQueue, std::int32_t *presentQueue
+    std::uint32_t *computeQueue, std::uint32_t *presentQueue
 ) {
     std::int32_t  index    = -1;
     std::uint32_t maxScore = 0;
 
     ::glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    ::glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     GLFWwindow *window = ::glfwCreateWindow(1, 1, "", nullptr, nullptr);
 
     ::VkSurfaceKHR surface;
@@ -250,6 +259,9 @@ PhysicalDevice *Instance::findPreferredPhysicalDevice(
             index    = i;
         }
     }
+
+    ::vkDestroySurfaceKHR(_instance, surface, nullptr);
+    ::glfwDestroyWindow(window);
 
     if (index != -1) {
         return &_physicalDevices[index];

@@ -35,6 +35,7 @@ out/%.o: src/%.cpp
 
 out/examples/%.o: examples/%.cpp | build
 	@ mkdir -p out/examples/
+	@ echo Compiling $< ...
 	@ $(CXX) $(CXXFLAGS) out/ox.so $< -o $@
 
 -include $(DEPENDS)

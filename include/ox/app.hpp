@@ -16,6 +16,8 @@ class App {
     void run();
     void quit();
 
+    virtual void update() = 0;
+
   private:
     gpu::Instance _gpuInstance;
     gpu::Device   _gpuDevice;
