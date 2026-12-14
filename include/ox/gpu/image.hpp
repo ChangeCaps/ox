@@ -27,6 +27,7 @@ class Image {
   private:
     friend Window;
     friend class CommandBuffer;
+    friend class ImageView;
 
     Image(
         const Device           &device,

@@ -29,6 +29,9 @@ class Device {
     friend CommandBuffer;
     friend Fence;
     friend class Image;
+    friend class ImageView;
+    friend class DescriptorSetLayout;
+    friend class DescriptorSet;
 
     ::VkDevice _device       = nullptr;
     ::VkQueue  _computeQueue = nullptr;
