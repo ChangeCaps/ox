@@ -9,13 +9,21 @@ namespace ox {
 namespace gpu {
 
 Image::Image(
-    const Device &device, std::unique_ptr<Memory> memory, ::VkImage image
+    const Device           &device,
+    std::unique_ptr<Memory> memory,
+    ::VkImage               image,
+    bool                    needsDestroy
 ) :
     _memory{std::move(memory)},
+    _needsDestroy{needsDestroy},
     _device{&device},
     _image{image} {}
 
-Image::~Image() { ::vkDestroyImage(_device->_device, _image, nullptr); }
+Image::~Image() {
+    if (_needsDestroy) {
+        ::vkDestroyImage(_device->_device, _image, nullptr);
+    }
+}
 
 } // namespace gpu
 } // namespace ox

@@ -29,10 +29,14 @@ class Image {
     friend class CommandBuffer;
 
     Image(
-        const Device &device, std::unique_ptr<Memory> memory, ::VkImage image
+        const Device           &device,
+        std::unique_ptr<Memory> memory,
+        ::VkImage               image,
+        bool                    needsDestroy
     );
 
     std::unique_ptr<Memory> _memory;
+    bool                    _needsDestroy;
 
     const Device *_device;
     ::VkImage     _image;

@@ -29,7 +29,7 @@ class App : public ox::App {
             image,
             ox::gpu::Image::Layout::General,
             1.0,
-            0.0,
+            0.5,
             0.0,
             1.0
         );
@@ -48,6 +48,10 @@ class App : public ox::App {
         _fence.reset();
 
         _window.present(image);
+
+        if (_window.shouldClose()) {
+            quit();
+        }
     }
 
   private:

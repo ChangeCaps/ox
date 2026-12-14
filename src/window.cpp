@@ -76,6 +76,9 @@ Window::Window(const gpu::Instance &instance, const gpu::Device &device) :
 }
 
 Window::~Window() {
+    ::vkDeviceWaitIdle(_device._device);
+
+    ::vkDestroySwapchainKHR(_device._device, _swapchain, nullptr);
     ::vkDestroySurfaceKHR(_instance._instance, _surface, nullptr);
     ::glfwDestroyWindow(_window);
 }
@@ -115,6 +118,7 @@ void Window::recreateSwapchain() {
                 _device,
                 std::move(memory),
                 image,
+                false,
             })
         );
 

@@ -7,6 +7,7 @@ pkgs.mkShell {
     vulkan-validation-layers
     vulkan-utility-libraries
     clang-tools
+    clang
     gnumake
     bear
   ];
