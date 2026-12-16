@@ -1,0 +1,16 @@
+#version 450
+
+layout (local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout (binding = 0, rgba16f) uniform readonly image2D hdrImage;
+layout (binding = 1, rgba8) uniform writeonly image2D sdrImage;
+
+void main() {
+    ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(sdrImage);
+
+    if (any(greaterThan(id, size))) return;
+
+    vec4 pixel = imageLoad(hdrImage, id);
+    imageStore(sdrImage, id, pixel);
+}

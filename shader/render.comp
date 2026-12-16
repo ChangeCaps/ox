@@ -1,0 +1,64 @@
+#version 450
+
+#include "volume.glsl"
+#include "ray.glsl"
+#include "trace.glsl"
+
+layout (local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout (set = 0, binding = 0, rgba16f) uniform image2D renderTarget;
+
+layout (set = 1, binding = 0) uniform Camera {
+    mat4 view;
+    mat4 proj;
+    mat4 viewProj;
+
+    mat4 viewInv;
+    mat4 projInv;
+    mat4 viewProjInv;
+} camera;
+
+layout (set = 1, binding = 0) uniform Debug {
+    uint flags;
+} debug;
+
+void main() {
+    ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(renderTarget);
+
+    if (any(greaterThan(id, size))) return;
+
+    vec2 uv = vec2(id) / vec2(size);
+    vec2 ndc = uv * 2.0 - 1.0;
+    ndc.y = -ndc.y;
+
+    // compute point on near and far planes
+    vec4 near = camera.projInv * vec4(ndc, 0.0, 1.0);
+    vec4 far = camera.projInv * vec4(ndc, 1.0, 1.0);
+
+    near.xyz /= near.w;
+    far.xyz /= far.w;
+
+    // compute near and far plane distances
+    float nearDistance = length(near.xyz);
+    float farDistance = length(far.xyz);
+
+    // compute ray in view space
+    Ray ray = newRay(near.xyz, normalize(far.xyz - near.xyz));
+
+    // transform ray into world space
+    ray = transformRay(camera.viewInv, ray);
+
+    vec3 color = vec3(0.0);
+
+    RayHit hit;
+    TraceStats stats;
+    stats.boundsTests = 0;
+    stats.volumeTests = 0;
+
+    if (traceWorld(ray, hit, stats)) {
+        color = vec3(1.0);
+    }
+
+    imageStore(renderTarget, id, vec4(color, 1.0));
+}

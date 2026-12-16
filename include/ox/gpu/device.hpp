@@ -10,6 +10,7 @@ namespace ox {
 namespace gpu {
 
 class CommandBuffer;
+class Semaphore;
 class Fence;
 
 class Device {
@@ -22,20 +23,33 @@ class Device {
     Device(const Device &)            = delete;
     Device &operator=(const Device &) = delete;
 
-    void submit(CommandBuffer &commandBuffer, Fence &fence) const;
+    void submit(
+        const CommandBuffer           &commandBuffer,
+        std::vector<const Semaphore *> waitSemaphores,
+        std::vector<const Semaphore *> signalSemaphores,
+        const Fence                   *waitFence
+    ) const;
 
   private:
     friend Window;
     friend CommandBuffer;
     friend Fence;
+    friend Semaphore;
+    friend class Memory;
+    friend class Buffer;
     friend class Image;
     friend class ImageView;
     friend class DescriptorSetLayout;
     friend class DescriptorSet;
+    friend class ShaderModule;
+    friend class PipelineLayout;
+    friend class ComputePipeline;
 
-    ::VkDevice _device       = nullptr;
-    ::VkQueue  _computeQueue = nullptr;
-    ::VkQueue  _presentQueue = nullptr;
+    ::VkPhysicalDevice _physical;
+
+    ::VkDevice _device;
+    ::VkQueue  _computeQueue;
+    ::VkQueue  _presentQueue;
 
     std::uint32_t _computeQueueIndex;
     std::uint32_t _presentQueueIndex;

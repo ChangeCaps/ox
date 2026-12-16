@@ -2,6 +2,7 @@
 #include "ox/gpu/command_buffer.hpp"
 #include "ox/gpu/exception.hpp"
 #include "ox/gpu/fence.hpp"
+#include "ox/gpu/semaphore.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -17,7 +18,10 @@ const std::vector<const char *> Device::requiredExtensions{
     VK_KHR_SWAPCHAIN_EXTENSION_NAME,
 };
 
-Device::Device(Instance &instance) {
+Device::Device(Instance &instance) :
+    _device{nullptr},
+    _computeQueue{nullptr},
+    _presentQueue{nullptr} {
     PhysicalDevice *physicalDevice = instance.findPreferredPhysicalDevice(
         &_computeQueueIndex,
         &_presentQueueIndex
@@ -26,6 +30,8 @@ Device::Device(Instance &instance) {
     if (physicalDevice == nullptr) {
         throw std::runtime_error{"no suitable physical device available"};
     }
+
+    _physical             = physicalDevice->_device;
 
     std::float_t priority = 1.0;
 
@@ -51,15 +57,14 @@ Device::Device(Instance &instance) {
 
     VkPhysicalDeviceFeatures features{};
 
-    VkPhysicalDeviceSynchronization2Features synchronization2Features{
-        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES,
-        .pNext = nullptr,
-        .synchronization2 = true,
-    };
+    VkPhysicalDeviceVulkan13Features vk13Features{};
+    vk13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+    vk13Features.pNext = nullptr;
+    vk13Features.synchronization2 = true;
 
     VkDeviceCreateInfo createInfo{
         .sType                = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-        .pNext                = &synchronization2Features,
+        .pNext                = &vk13Features,
         .flags                = 0,
         .queueCreateInfoCount = static_cast<std::uint32_t>(
             queueCreateInfos.size()
@@ -89,20 +94,49 @@ Device::Device(Instance &instance) {
 
 Device::~Device() { vkDestroyDevice(_device, nullptr); }
 
-void Device::submit(CommandBuffer &commandBuffer, Fence &fence) const {
+void Device::submit(
+    const CommandBuffer           &commandBuffer,
+    std::vector<const Semaphore *> waitSemaphores,
+    std::vector<const Semaphore *> signalSemaphores,
+    const Fence                   *waitFence
+) const {
+    std::vector<::VkSemaphore>          vkWaitSemaphores{};
+    std::vector<::VkSemaphore>          vkSignalSemaphores{};
+    std::vector<::VkPipelineStageFlags> stageMasks{};
+
+    for (auto semaphore : waitSemaphores) {
+        vkWaitSemaphores.emplace_back(semaphore->_semaphore);
+        stageMasks.emplace_back(VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+    }
+
+    for (auto semaphore : signalSemaphores) {
+        vkSignalSemaphores.emplace_back(semaphore->_semaphore);
+    }
+
     ::VkSubmitInfo submitInfo{
-        .sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-        .pNext                = nullptr,
-        .waitSemaphoreCount   = 0,
-        .pWaitSemaphores      = nullptr,
-        .pWaitDstStageMask    = nullptr,
+        .sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+        .pNext              = nullptr,
+        .waitSemaphoreCount = static_cast<std::uint32_t>(
+            vkWaitSemaphores.size()
+        ),
+        .pWaitSemaphores      = vkWaitSemaphores.data(),
+        .pWaitDstStageMask    = stageMasks.data(),
         .commandBufferCount   = 1,
         .pCommandBuffers      = &commandBuffer._commandBuffer,
-        .signalSemaphoreCount = 0,
-        .pSignalSemaphores    = nullptr,
+        .signalSemaphoreCount = static_cast<std::uint32_t>(
+            vkSignalSemaphores.size()
+        ),
+        .pSignalSemaphores = vkSignalSemaphores.data(),
     };
 
-    ensureSuccess(::vkQueueSubmit(_computeQueue, 1, &submitInfo, fence._fence));
+    ensureSuccess(
+        ::vkQueueSubmit(
+            _computeQueue,
+            1,
+            &submitInfo,
+            waitFence ? waitFence->_fence : nullptr
+        )
+    );
 }
 
 } // namespace gpu

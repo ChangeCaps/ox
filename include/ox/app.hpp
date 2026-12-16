@@ -3,6 +3,9 @@
 #include "ox/gpu/device.hpp"
 #include "ox/gpu/instance.hpp"
 
+#include <chrono>
+#include <cmath>
+
 namespace ox {
 
 class App {
@@ -16,9 +19,12 @@ class App {
     void run();
     void quit();
 
-    virtual void update() {}
+    virtual void update(std::float_t delta) { (void)delta; }
 
   private:
+    std::chrono::time_point<std::chrono::steady_clock> _startTime;
+    std::chrono::time_point<std::chrono::steady_clock> _previousFrame;
+
     gpu::Instance _gpuInstance;
     gpu::Device   _gpuDevice;
     bool          _isRunning = false;

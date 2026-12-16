@@ -1,6 +1,8 @@
 #include "ox/gpu/descriptor_set_layout.hpp"
 #include "ox/gpu/exception.hpp"
 
+#include <vulkan/vulkan_core.h>
+
 namespace ox {
 namespace gpu {
 
@@ -12,13 +14,13 @@ DescriptorSetLayout::DescriptorSetLayout(
     _descriptorSetLayout{nullptr} {
     std::vector<VkDescriptorSetLayoutBinding> layoutBindings{};
 
-    for (auto binding : bindings) {
+    for (auto &binding : _bindings) {
         layoutBindings.emplace_back(
             VkDescriptorSetLayoutBinding{
                 .binding         = binding.binding,
                 .descriptorType  = static_cast<VkDescriptorType>(binding.type),
-                .descriptorCount = binding.count,
-                .stageFlags      = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                .descriptorCount = 1,
+                .stageFlags      = VK_SHADER_STAGE_COMPUTE_BIT,
                 .pImmutableSamplers = nullptr,
             }
         );

@@ -1,6 +1,10 @@
 #include "ox/gpu/command_buffer.hpp"
+#include "ox/gpu/compute_pipeline.hpp"
 #include "ox/gpu/device.hpp"
 #include "ox/gpu/exception.hpp"
+#include "ox/gpu/pipeline_layout.hpp"
+
+#include <cstdint>
 
 #include <vulkan/vulkan_core.h>
 
@@ -66,6 +70,53 @@ void CommandBuffer::begin() const {
 
 void CommandBuffer::end() const {
     ensureSuccess(::vkEndCommandBuffer(_commandBuffer));
+}
+
+void CommandBuffer::bindComputePipeline(const ComputePipeline &pipeline) const {
+    ::vkCmdBindPipeline(
+        _commandBuffer,
+        VK_PIPELINE_BIND_POINT_COMPUTE,
+        pipeline._pipeline
+    );
+}
+
+void CommandBuffer::bindDescriptorSet(
+    const DescriptorSet  &descriptorSet,
+    const PipelineLayout &layout,
+    std::uint32_t         set
+) const {
+    ::vkCmdBindDescriptorSets(
+        _commandBuffer,
+        VK_PIPELINE_BIND_POINT_COMPUTE,
+        layout._pipelineLayout,
+        set,
+        1,
+        &descriptorSet._descriptorSet,
+        0,
+        nullptr
+    );
+}
+
+void CommandBuffer::dispatch(
+    std::uint32_t x, std::uint32_t y, std::uint32_t z
+) const {
+    ::vkCmdDispatch(_commandBuffer, x, y, z);
+}
+
+void CommandBuffer::copyBuffer(
+    const Buffer &src,
+    const Buffer &dst,
+    std::uint64_t srcOffset,
+    std::uint64_t dstOffset,
+    std::uint64_t size
+) const {
+    ::VkBufferCopy region{
+        .srcOffset = srcOffset,
+        .dstOffset = dstOffset,
+        .size      = size,
+    };
+
+    ::vkCmdCopyBuffer(_commandBuffer, src._buffer, dst._buffer, 1, &region);
 }
 
 void CommandBuffer::imageBarrier(

@@ -10,7 +10,7 @@ namespace gpu {
 
 class ImageView {
   public:
-    ImageView(const Device &device, const Image &image);
+    ImageView(const Device &device, const Image &image, Image::Format format);
     ~ImageView();
 
     ImageView(const ImageView &)            = delete;

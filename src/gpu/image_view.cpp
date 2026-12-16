@@ -7,7 +7,9 @@
 namespace ox {
 namespace gpu {
 
-ImageView::ImageView(const Device &device, const Image &image) :
+ImageView::ImageView(
+    const Device &device, const Image &image, Image::Format format
+) :
     _device{device},
     _imageView{nullptr} {
     ::VkImageViewCreateInfo createInfo{
@@ -16,7 +18,7 @@ ImageView::ImageView(const Device &device, const Image &image) :
         .flags    = 0,
         .image    = image._image,
         .viewType = VK_IMAGE_VIEW_TYPE_2D,
-        .format   = VK_FORMAT_B8G8R8A8_UNORM,
+        .format   = static_cast<::VkFormat>(format),
         .components =
             ::VkComponentMapping{
                 .r = VK_COMPONENT_SWIZZLE_R,
@@ -39,7 +41,9 @@ ImageView::ImageView(const Device &device, const Image &image) :
 }
 
 ImageView::~ImageView() {
-    ::vkDestroyImageView(_device._device, _imageView, nullptr);
+    if (_imageView) {
+        ::vkDestroyImageView(_device._device, _imageView, nullptr);
+    }
 }
 
 } // namespace gpu

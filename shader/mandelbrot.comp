@@ -1,0 +1,43 @@
+#version 450
+
+layout (local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout (set = 0, binding = 0, rgba8) uniform image2D storageImage;
+
+layout (set = 0, binding = 1) uniform Uniforms {
+    float time;
+} uniforms;
+
+int mandelbrot(vec2 c) {
+  vec2 z = vec2(0.0, 0.0);
+  int i = 0;
+  for (i = 0; i < 15; i++) {
+	z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+	if (length(z) > 2.0) {
+	  break;
+	}
+  }
+  return i;
+}
+
+vec3 altRGB(float t){
+	return vec3(
+		0.5 * sin(0.1 * t) + 0.5,
+		0.5 * sin(0.1 * t + 2.094) + 0.5,
+		0.5 * sin(0.1 * t + 4.188) + 0.5
+	)
+;}
+
+void main() {
+    ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(storageImage);
+
+    if (any(greaterThan(id, size))) return;
+
+    float aspect = float(size.x) / float(size.y);
+    vec2 uv = vec2(id) / vec2(size);
+    uv.x *= aspect;
+    uv.x += (1.0 - aspect) / 2.0;
+
+    imageStore(storageImage, id, vec4(altRGB(mandelbrot(uv * 2.0 - 1.0) + uniforms.time), 1.0));
+}

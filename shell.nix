@@ -3,13 +3,16 @@
 pkgs.mkShell {
   nativeBuildInputs = with pkgs; [
     pkg-config
-    vulkan-headers
-    vulkan-validation-layers
-    vulkan-utility-libraries
     clang-tools
     clang
     gnumake
+    shaderc
     bear
+
+    vulkan-headers
+    vulkan-validation-layers
+    vulkan-utility-libraries
+    glm
   ];
 
   buildInputs = with pkgs; [
