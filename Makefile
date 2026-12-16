@@ -14,7 +14,7 @@ SHADER_OBJECTS = $(SHADER_SOURCES:shader/%.comp=out/shader/%.spv)
 SHADER_DEPENDS = $(SHADER_SOURCES:shader/%.comp=out/shader/%.spv.d)
 
 CXX = clang++
-CXXFLAGS = -Wall -Werror -Wextra -std=c++11 -O3 -Iinclude
+CXXFLAGS = -Wall -Werror -Wextra -std=c++11 -ggdb -Iinclude
 LDFLAGS = $(shell pkg-config --libs vulkan) $(shell pkg-config --libs glfw3)
 
 GLSLC = glslc
